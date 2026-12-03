@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Business Espagne — annonces publiques 2026</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+      :root{
+        color-scheme: light;
+        --bg:#faf6f1; --surface:#fffdf9; --surface2:#f0e7da; --text:#221a17; --dim:#6f6159;
+        --border:#e0d2c2; --accent:#9e2b25; --accent-soft:#f6e3e0; --teal:#0f766e; --teal-soft:#e0f2ef;
+        --amber:#b45309;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          color-scheme: dark;
+          --bg:#171110; --surface:#231a17; --surface2:#2d211d; --text:#f2e9e2; --dim:#b3a198;
+          --border:#453229; --accent:#e07a6d; --accent-soft:#3d2320; --teal:#2dd4bf; --teal-soft:#123b36;
+          --amber:#e8a33d;
+        }
+      }
+      *{box-sizing:border-box}
+      html{scroll-behavior:smooth}
+      body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.5}
+      .serif{font-family:"Source Serif 4",Georgia,serif}
+      .tnum{font-variant-numeric:tabular-nums}
+      button,[role="button"],select,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+      a{color:var(--accent)}
+      .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+
+      header.hero{border-bottom:1px solid var(--border);background:var(--surface)}
+      .hero-in{padding:26px 0 20px}
+      .hero h1{font-size:clamp(26px,4.5vw,38px);line-height:1.15;margin:0 0 6px;font-weight:700}
+      .hero p.sub{margin:0;color:var(--dim);max-width:640px}
+      .stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+      .stat{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;min-width:130px}
+      .stat b{display:block;font-size:20px;line-height:1.1}
+      .stat span{font-size:12px;color:var(--dim)}
+
+      .filters{position:sticky;top:0;z-index:600;background:var(--bg);border-bottom:1px solid var(--border);padding:12px 0}
+      .frow{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+      .field{display:flex;flex-direction:column;gap:4px}
+      .field label{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+      .field select,.field input[type="search"],.field input[type="text"]{
+        background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;
+        padding:6px 10px;font:inherit;font-size:14px;min-height:38px}
+      .field.grow{flex:1 1 200px}
+      .field.grow input{width:100%}
+      .radius-wrap{display:flex;align-items:center;gap:8px}
+      .radius-wrap input[type="range"]{accent-color:var(--accent);min-height:38px}
+      .radius-val{font-size:13px;color:var(--dim);min-width:64px}
+      .btn-reset{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:38px}
+      .btn-reset:hover{border-color:var(--accent);color:var(--accent)}
+      .count-line{margin:10px 0 0;font-size:13px;color:var(--dim)}
+
+      section.mapsec{padding:18px 0 4px}
+      #map{height:380px;border-radius:12px;border:1px solid var(--border);z-index:1;background:var(--surface2)}
+      .leaflet-container{font:inherit}
+      .pin{width:24px;height:24px;border-radius:9999px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+      .pin.on{background:var(--teal);transform:scale(1.3)}
+      .map-note{font-size:12px;color:var(--dim);margin:8px 0 0}
+
+      section.list{padding:14px 0 34px}
+      .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+      .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+      .card:hover{border-color:var(--accent)}
+      .card.sel{outline:2px solid var(--teal);outline-offset:1px}
+      .card-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+      .badges{display:flex;flex-wrap:wrap;gap:6px}
+      .badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);color:var(--dim)}
+      .badge.src{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+      .num{font-size:11px;font-weight:700;color:var(--dim)}
+      .card h3{margin:0;font-size:16px;line-height:1.3;font-weight:600}
+      .loc{font-size:13px;color:var(--dim)}
+      .price{font-size:22px;font-weight:700}
+      .price small{font-size:12px;font-weight:500;color:var(--dim)}
+      .facts{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:13px}
+      .facts div span{display:block;font-size:11px;color:var(--dim)}
+      .facts div b{font-weight:600}
+      .nd{color:var(--dim);font-weight:400;font-style:italic}
+      .card .date{font-size:12px;color:var(--dim);margin-top:auto}
+      .empty{padding:40px 0;text-align:center;color:var(--dim)}
+
+      .dir{border-top:1px solid var(--border);padding:22px 0 40px}
+      .dir h2{font-size:20px;margin:0 0 10px}
+      .dir table{width:100%;border-collapse:collapse;font-size:14px}
+      .dir th,.dir td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+      .dir th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--dim)}
+      footer{border-top:1px solid var(--border);padding:16px 0 30px;font-size:12px;color:var(--dim)}
+
+      dialog{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:14px;max-width:680px;width:calc(100vw - 24px);padding:0;max-height:88vh}
+      dialog::backdrop{background:rgba(20,10,5,.55)}
+      .modal-in{padding:22px;overflow:auto;max-height:88vh}
+      .modal-in h2{margin:4px 0 6px;font-size:21px;line-height:1.25}
+      .modal-close{float:right;background:var(--surface2);border:1px solid var(--border);border-radius:8px;width:38px;height:38px;font-size:18px;cursor:pointer;color:var(--text)}
+      .mprice{font-size:26px;font-weight:700;margin:8px 0}
+      .mfacts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}
+      .mfacts div{background:var(--surface2);border-radius:8px;padding:8px 10px}
+      .mfacts span{display:block;font-size:11px;color:var(--dim)}
+      .mfacts b{font-size:14px}
+      .mdesc{white-space:pre-wrap;font-size:14px;line-height:1.6}
+      .msec{margin-top:16px}
+      .msec h4{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--dim)}
+      .msec p{margin:0;font-size:14px}
+      .src-link{display:inline-block;margin-top:18px;background:var(--accent);color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600;min-height:40px}
+      @media (prefers-color-scheme: dark){ .src-link{color:#1c100e} }
+      @media (max-width:640px){
+        #map{height:300px}
+        .grid{grid-template-columns:1fr}
+        .stat{flex:1 1 40%}
+      }
+      @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+    </style>
+  </head>
+  <body>
+    <header class="hero">
+      <div class="wrap hero-in">
+        <h1 class="serif">Business Espagne — traspasos &amp; venta de empresas</h1>
+        <p class="sub">Annonces de fonds de commerce et d'entreprises à vendre en Espagne, collectées sur les plateformes espagnoles. Fiches structurées : prix, facturation, EBITDA, loyer, surface — avec le lien vers l'annonce originale.</p>
+        <div class="stats" id="stats"></div>
+      </div>
+    </header>
+
+    <div class="filters">
+      <div class="wrap">
+        <div class="frow">
+          <div class="field grow">
+            <label for="f-search">Recherche</label>
+            <input type="search" id="f-search" placeholder="Bar, panadería, Barcelona…" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="f-sector">Secteur</label>
+            <select id="f-sector"><option value="">Tous</option></select>
+          </div>
+          <div class="field">
+            <label for="f-source">Plateforme</label>
+            <select id="f-source"><option value="">Toutes</option></select>
+          </div>
+          <div class="field">
+            <label for="f-price">Prix max</label>
+            <select id="f-price">
+              <option value="">Sans limite</option>
+              <option value="25000">25 000 €</option>
+              <option value="50000">50 000 €</option>
+              <option value="100000">100 000 €</option>
+              <option value="200000">200 000 €</option>
+              <option value="500000">500 000 €</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-sort">Tri</label>
+            <select id="f-sort">
+              <option value="recent">Plus récentes</option>
+              <option value="price_asc">Prix croissant</option>
+              <option value="price_desc">Prix décroissant</option>
+              <option value="revenue_desc">Facturation décroissante</option>
+              <option value="cashflow_desc">EBITDA décroissant</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-center">Centre de la carte</label>
+            <select id="f-center"><option value="">Toute l'Espagne</option></select>
+          </div>
+          <div class="field">
+            <label for="f-radius">Rayon</label>
+            <div class="radius-wrap">
+              <input type="range" id="f-radius" min="25" max="500" step="25" value="500" disabled />
+              <span class="radius-val" id="radius-val">—</span>
+            </div>
+          </div>
+          <button class="btn-reset" id="btn-reset" type="button">Réinitialiser</button>
+        </div>
+        <p class="count-line" id="count-line" role="status"></p>
+      </div>
+    </div>
+
+    <section class="mapsec">
+      <div class="wrap">
+        <div id="map" aria-label="Carte des annonces en Espagne"></div>
+        <p class="map-note">Les pastilles numérotées correspondent aux fiches ci-dessous, dans l'ordre affiché. Choisissez un centre et un rayon pour restreindre la sélection.</p>
+      </div>
+    </section>
+
+    <section class="list">
+      <div class="wrap">
+        <div class="grid" id="grid"></div>
+        <p class="empty" id="empty" hidden>Aucune annonce ne correspond à ces critères. Élargissez le rayon ou réinitialisez les filtres.</p>
+      </div>
+    </section>
+
+    <section class="dir">
+      <div class="wrap">
+        <h2 class="serif">Plateformes couvertes</h2>
+        <table>
+          <thead><tr><th>Plateforme</th><th>Annonces 2026</th><th>Type</th></tr></thead>
+          <tbody id="dir-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <div class="wrap">Instantané public du 3 décembre 2026 — annonces publiées ou mises à jour en 2026. Les prix et chiffres sont ceux déclarés par les vendeurs sur les plateformes d'origine ; chaque fiche renvoie à l'annonce complète.</div>
+    </footer>
+
+    <dialog id="modal" aria-label="Détail de l'annonce">
+      <div class="modal-in" id="modal-in"></div>
+    </dialog>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+      var LISTINGS = [{"id": 1, "source": "Oportalia", "source_url": "https://oportalia.es/anuncio/peluqueria-estetica-traspaso-jerez-de-la-frontera-OPRT3087", "title": "Peluqueria canina en funcionamiento, junto al parque de Vallesequillo de Jerez", "city": "Jerez de la Frontera", "province": "Cádiz", "region": "Andalucía", "lat": 36.685, "lng": -6.126, "sector": "Belleza & Bienestar", "sector_raw": "Peluquería y Estética", "price": 12000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 460, "surface_m2": 33, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": null, "published_at": "2026-12-03T00:00:00.000Z", "description": "TRASPASO DE PELUQUERÍA CANINA EN FUNCIONAMIENTO – JEREZ. Se traspasa peluquería canina en funcionamiento, ubicada en Vallesequillo (Jerez de la Frontera), con cartera de clientes. Local de 33 m² acondicionado y equipado. Precio del traspaso: 12.000 €. Alquiler: 460 €/mes, con agua incluida.", "facilities": "Bañera eléctrica Artero, 2 mesas eléctricas regulables Artero, expulsadores/secadores Ibáñez, máquina cortapelo Heiniger Opal", "support_training": null, "reason_selling": null}, {"id": 2, "source": "Oportalia", "source_url": "https://oportalia.es/anuncio/otros-traspaso-adeje-OPRT3048", "title": "SALÓN DE UÑAS CONSOLIDADO Y RENTABLE EN TRASPASO · ADEJE · 39.000 €", "city": "Adeje", "province": "Santa Cruz de Tenerife", "region": "Canarias", "lat": 28.122, "lng": -16.726, "sector": "Belleza & Bienestar", "sector_raw": "Otros locales", "price": 39000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": null, "surface_m2": null, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": null, "published_at": "2026-12-03T00:00:00.000Z", "description": "Se traspasa FLORA NAILS STUDIO, salón de uñas consolidado situado en una ubicación céntrica de Adeje, Tenerife Sur. Cartera estable y recurrente de clientas de manicura y pedicura. Precio del traspaso: 39.000 €. La información sobre facturación, rentabilidad y alquiler se facilitará de forma privada.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 3, "source": "Oportalia", "source_url": "https://oportalia.es/anuncio/otros-traspaso-espartinas-OPRT3079", "title": "Local con gran Parque de Bolas", "city": "Espartinas", "province": "Sevilla", "region": "Andalucía", "lat": 37.381, "lng": -6.353, "sector": "Ocio & Turismo", "sector_raw": "Otros locales", "price": 25000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 900, "surface_m2": 250, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": null, "published_at": "2026-12-03T00:00:00.000Z", "description": "TRASPASO LOCAL DE CELEBRACIONES EN ESPARTINAS, con el mayor parque de bolas privado del Aljarafe, en plena actividad. Local de más de 250m2, aforo 99 personas. Alquiler 900€. Mínimo aceptado 25.000€ en el momento del traspaso.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 4, "source": "Oportalia", "source_url": "https://oportalia.es/anuncio/retail-traspaso-guadarrama-OPRT3053", "title": "Telas, confección y decoración", "city": "Guadarrama", "province": "Madrid", "region": "Comunidad de Madrid", "lat": 40.672, "lng": -4.09, "sector": "Comercio & Retail", "sector_raw": "Otros locales", "price": 59996, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": null, "surface_m2": null, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": null, "published_at": "2026-12-03T00:00:00.000Z", "description": "Se traspasa por jubilación negocio consolidado en funcionamiento, especializado en telas, tapicería y decoración textil, con larga trayectoria en la Sierra de Madrid. El traspaso se realiza exclusivamente por jubilación.", "facilities": null, "support_training": null, "reason_selling": "Jubilación"}, {"id": 5, "source": "Oportalia", "source_url": "https://oportalia.es/anuncio/restauracion-traspaso-zaragoza-OPRT3069", "title": "Traspaso Bar Restaurante Valeria", "city": "Zaragoza", "province": "Zaragoza", "region": "Aragón", "lat": 41.648, "lng": -0.889, "sector": "Hostelería & Alimentación", "sector_raw": "Restaurantes, bares y cafeterías", "price": 129995, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 2800, "surface_m2": 400, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": null, "published_at": "2026-12-03T00:00:00.000Z", "description": "Se ofrece en traspaso Restaurante Valeria en Zaragoza centro. Local con reforma integral, licencias vigentes, 400 m2 en 2 niveles, contrato de alquiler larga duración, terraza y cocina equipada. Alquiler mensual 2.800 €.", "facilities": null, "support_training": null, "reason_selling": "La propiedad tiene su sede principal en Valencia y no puede hacerse personalmente del negocio"}, {"id": 6, "source": "Oportalia", "source_url": "https://oportalia.es/anuncio/retail-traspaso-barcelona-OPRT3021", "title": "Negocio vending operativo en Barcelona | 11 máquinas + 6 expositores | Ubicaciones activas e ingresos demostrables", "city": "Barcelona", "province": "Barcelona", "region": "Cataluña", "lat": 41.387, "lng": 2.17, "sector": "Comercio & Retail", "sector_raw": "Otros locales", "price": 74989, "price_text": null, "revenue": 38000, "revenue_text": null, "cash_flow": 19000, "cash_flow_text": null, "rent_monthly": null, "surface_m2": null, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": null, "published_at": "2026-12-02T00:00:00.000Z", "description": "Se traspasa negocio de vending totalmente operativo en Barcelona y área metropolitana, en funcionamiento y generando ingresos. 11 máquinas de vending inteligentes y 6 expositores, 17 ubicaciones activas. Facturación anual aprox. 38.000 €, beneficio operativo anual aprox. 19.000 €.", "facilities": null, "support_training": null, "reason_selling": "Reorganización profesional y focalización en otros proyectos"}, {"id": 7, "source": "Oportalia", "source_url": "https://oportalia.es/anuncio/restauracion-traspaso-abrera-OPRT3031", "title": "TRASPASO RESTAURANTE EN ABRERA | 450 m² | 209 PLAZAS | TERRAZA 50 PLAZAS", "city": "Abrera", "province": "Barcelona", "region": "Cataluña", "lat": 41.516, "lng": 1.902, "sector": "Hostelería & Alimentación", "sector_raw": "Restaurantes, bares y cafeterías", "price": 75000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": null, "surface_m2": 450, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": "Contrato de alquiler de larga duración: 10 años", "broker_name": null, "broker_company": null, "published_at": "2026-12-02T00:00:00.000Z", "description": "Se traspasa Can Paxi Restaurant en Abrera (Barcelona), en polígono industrial próximo a SEAT Martorell. 450 m², aforo 209 personas, terraza para 50. Precio de traspaso 75.000 €. Contrato de alquiler de larga duración: 10 años. Facturación demostrable.", "facilities": null, "support_training": null, "reason_selling": "No podemos dedicarle al restaurante el tiempo y la atención que requiere"}, {"id": 8, "source": "Oportalia", "source_url": "https://oportalia.es/anuncio/bar-cafeteria-traspaso-cordoba-OPRT3076", "title": "Se traspasa tienda de alimentación y cafetería equipada en Plaza de Colón, Córdoba centro", "city": "Córdoba", "province": "Córdoba", "region": "Andalucía", "lat": 37.884, "lng": -4.779, "sector": "Hostelería & Alimentación", "sector_raw": "Restaurantes, bares y cafeterías", "price": 18000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": null, "surface_m2": null, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": null, "published_at": "2026-12-02T00:00:00.000Z", "description": "Se traspasa tienda de alimentación y cafetería situada en Plaza de Colón, Córdoba, zona céntrica. Precio de traspaso 18.000 €, condiciones negociables. Equipamiento incluido: mesas de elaboración, horno, batidoras, exprimidor y extractor de zumos.", "facilities": null, "support_training": null, "reason_selling": "Cambio de residencia por nuevo proyecto personal"}, {"id": 9, "source": "Oportalia", "source_url": "https://oportalia.es/anuncio/bar-cafeteria-traspaso-covaleda-OPRT3028", "title": "¡Gran oportunidad! Explota el bar del Camping Refugio de Pescadores (Covaleda) SIN ALQUILER. Solo suministros. Bar, cocina y gran terraza.", "city": "Covaleda", "province": "Soria", "region": "Castilla y León", "lat": 41.936, "lng": -2.882, "sector": "Hostelería & Alimentación", "sector_raw": "Restaurantes, bares y cafeterías", "price": 1, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 0, "surface_m2": null, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": null, "published_at": "2026-12-02T00:00:00.000Z", "description": "Se ofrece la explotación del bar del Camping Refugio de Pescadores en Covaleda (Soria), sin alquiler, solo suministros. Bar, pequeña cocina y gran terraza exterior, dentro de un camping consolidado junto al río Duero.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 11, "source": "Oportalia", "source_url": "https://oportalia.es/anuncio/restauracion-traspaso-el-grao-de-castellon-OPRT3035", "title": "RESTAURANTE EN EL PUERTO DE CASTELLÓN | NEGOCIO EN FUNCIONAMIENTO Y RENTABLE GRAN ESTABLECIMIENTO · UBICACIÓN PRIVILEGIADA · NEGOCIO EN MARCHA", "city": "Castelló de la Plana", "province": "Castellón", "region": "Comunidad Valenciana", "lat": 39.986, "lng": -0.051, "sector": "Hostelería & Alimentación", "sector_raw": "Restaurantes, bares y cafeterías", "price": 350000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": null, "surface_m2": null, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": "8 años de contrato de explotación restantes", "broker_name": null, "broker_company": null, "published_at": "2026-11-30T00:00:00.000Z", "description": "Oportunidad de adquirir un restaurante de gran capacidad, en funcionamiento y rentable, situado en el Puerto de Castellón. Negocio con clientela habitual, instalaciones equipadas, 8 años de contrato de explotación restantes, licencia de restaurante y de pub. Motivo: motivos familiares y cambio de etapa profesional.", "facilities": null, "support_training": null, "reason_selling": "Motivos familiares y decisión de cambio de etapa profesional"}, {"id": 25, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/barcelona-capital-616640902.htm", "title": "Traspaso Bar / Cafetería con licencia C2 en Les Corts, Barcelona", "city": "Barcelona", "province": "Barcelona", "region": "Cataluña", "lat": 41.387, "lng": 2.17, "sector": "Hostelería & Alimentación", "sector_raw": "Otros traspasos", "price": 80000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 1100, "surface_m2": null, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": "10 años de arrendamiento", "broker_name": null, "broker_company": "Kamvy", "published_at": "2026-11-28T00:00:00.000Z", "description": "Kamvy presenta traspaso de Bar/Cafetería con licencia C2 en La Maternitat i Sant Ramon, Les Corts, Barcelona. Traspaso 80.000 €, alquiler 1.100 €/mes, 10 años de arrendamiento. Publicado 25/09/2026, editado 28/11/2026.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 27, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/barcelona-capital-619813370.htm", "title": "Restaurante Bar en traspaso en Poblenou, Barcelona", "city": "Barcelona", "province": "Barcelona", "region": "Cataluña", "lat": 41.387, "lng": 2.17, "sector": "Hostelería & Alimentación", "sector_raw": "Otros traspasos", "price": 250000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 3408, "surface_m2": null, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": "10 años de arrendamiento", "broker_name": null, "broker_company": "Kamvy", "published_at": "2026-11-28T00:00:00.000Z", "description": "Kamvy presenta Restaurante Bar en traspaso con licencia restaurant bar amb cuina en Poblenou, Sant Martí, Barcelona. Traspaso 250.000 €, alquiler 3.408 €/mes, 10 años de arrendamiento. Publicado 14/10/2026, editado 28/11/2026.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 30, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/barcelona-capital-571757941.htm", "title": "Restaurante con licencia C3-Mixta en Sarrià, Barcelona", "city": "Barcelona", "province": "Barcelona", "region": "Cataluña", "lat": 41.387, "lng": 2.17, "sector": "Hostelería & Alimentación", "sector_raw": "Otros traspasos", "price": 140000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 1800, "surface_m2": null, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": "10 años de contrato de arrendamiento", "broker_name": null, "broker_company": "Kamvy", "published_at": "2026-11-28T00:00:00.000Z", "description": "Kamvy presenta restaurante con licencia C3-Mixta en Sarrià, Barcelona. Traspaso 140.000 €, alquiler 1.800 €/mes, 10 años de contrato. Publicado originalmente en 2025, editado el 28/11/2026.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 26, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/barcelona-capital-619880287.htm", "title": "Traspaso panadería pastelería Barcelona con obrador en Fort Pienc", "city": "Barcelona", "province": "Barcelona", "region": "Cataluña", "lat": 41.387, "lng": 2.17, "sector": "Hostelería & Alimentación", "sector_raw": "Otros traspasos", "price": 66000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 1350, "surface_m2": 168, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": "Inmo Olaya", "published_at": "2026-11-27T00:00:00.000Z", "description": "Inmo Olaya ofrece traspaso de panadería pastelería con obrador propio, zona de degustación y terraza en Fort Pienc, Eixample, Barcelona. Aprox. 168 m². Precio 66.000 €, alquiler 1.350 €/mes + IVA. Publicado 15/10/2026, editado 27/11/2026.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 29, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/barcelona-capital-620985060.htm", "title": "Traspaso Restaurante Bar con licencia C3 Mixta en Poblenou, Barcelona", "city": "Barcelona", "province": "Barcelona", "region": "Cataluña", "lat": 41.387, "lng": 2.17, "sector": "Hostelería & Alimentación", "sector_raw": "Otros traspasos", "price": 80000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 1700, "surface_m2": null, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": "5 años de arrendamiento", "broker_name": null, "broker_company": "Kamvy", "published_at": "2026-11-27T00:00:00.000Z", "description": "Kamvy presenta traspaso de Restaurante Bar con licencia C3 Mixta en Poblenou, Sant Martí, Barcelona. Traspaso 80.000 €, alquiler 1.700 €/mes, 5 años de arrendamiento. Publicado 22/10/2026, editado 27/11/2026.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 15, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/barcelona-capital-614112158.htm", "title": "Traspaso estudio de Tatuajes Barcelona y Piercing", "city": "Barcelona", "province": "Barcelona", "region": "Cataluña", "lat": 41.387, "lng": 2.17, "sector": "Belleza & Bienestar", "sector_raw": "Otros traspasos", "price": 85000, "price_text": null, "revenue": 105000, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 1800, "surface_m2": null, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": "Contrato de alquiler: 10 años", "broker_name": null, "broker_company": "Inmo Olaya", "published_at": "2026-11-27T00:00:00.000Z", "description": "Inmo Olaya ofrece traspaso de estudio de tatuajes y piercing en Barcelona con 28 años de trayectoria. Precio 85.000 €, alquiler 1.800 € + IVA/mes, contrato 10 años, facturación anual aprox. 105.000 €. El propietario ofrece acompañamiento en la transición.", "facilities": null, "support_training": "El propietario ofrece un periodo de acompañamiento para facilitar la transición", "reason_selling": null}, {"id": 31, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/valencia-capital-620106148.htm", "title": "LOCAL TAKE AWAY EN TRASPASO EN CIUTAT VELLA, VALENCIA", "city": "Valencia", "province": "Valencia", "region": "Comunidad Valenciana", "lat": 39.47, "lng": -0.376, "sector": "Hostelería & Alimentación", "sector_raw": "Otros traspasos", "price": 28000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 1400, "surface_m2": 71, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": null, "published_at": "2026-11-26T00:00:00.000Z", "description": "Traspaso de local take away en Ciutat Vella, centro histórico de Valencia. Superficie 71 m2 aprox. Traspaso 28.000 €, alquiler 1.400 €/mes + impuestos. Publicado 16/10/2026, editado 26/11/2026.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 14, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/denia-617442462.htm", "title": "Traspaso de restaurante en La Marina de Dénia", "city": "Dénia", "province": "Alicante", "region": "Comunidad Valenciana", "lat": 38.84, "lng": 0.105, "sector": "Hostelería & Alimentación", "sector_raw": "Otros traspasos", "price": 495000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 6000, "surface_m2": null, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": null, "published_at": "2026-11-26T00:00:00.000Z", "description": "Traspaso de restaurante en pleno funcionamiento en La Marina de Dénia. Traspaso 495.000 €, alquiler 6.000 €/mes. Publicado el 30/09/2026, editado el 26/11/2026.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 23, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/barcelona-capital-622011896.htm", "title": "TRASPASO DE BAR DE TAPAS CON TERRAZA PARA 8 MESAS JUNTO A PLAZA LESSEPS · BARCELONA", "city": "Barcelona", "province": "Barcelona", "region": "Cataluña", "lat": 41.387, "lng": 2.17, "sector": "Hostelería & Alimentación", "sector_raw": "Otros traspasos", "price": 180000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 1400, "surface_m2": null, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": "ASSETS GOLDEN", "published_at": "2026-11-26T00:00:00.000Z", "description": "ASSETS GOLDEN presenta traspaso de bar de tapas en funcionamiento junto a Plaza Lesseps, Barcelona. Traspaso 180.000 € algo negociables, alquiler mensual actual 1.400 €/mes.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 34, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/malaga-capital-615450783.htm", "title": "SE TRASPASA CAFETERÍA EN PLAZA DE LA MERCED – MÁLAGA", "city": "Málaga", "province": "Málaga", "region": "Andalucía", "lat": 36.721, "lng": -4.421, "sector": "Hostelería & Alimentación", "sector_raw": "Otros traspasos", "price": 120000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": null, "surface_m2": 44, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": null, "published_at": "2026-11-25T00:00:00.000Z", "description": "Se traspasa cafetería en Plaza de la Merced, Málaga. 44 m² de local, licencia para venta de todo tipo de bebidas. Publicado 18/09/2026, editado 25/11/2026.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 24, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/torremolinos-614100382.htm", "title": "TRASPASO DE CENTRO DE ESTÉTICA Y SPA EN TORREMOLINOS", "city": "Torremolinos", "province": "Málaga", "region": "Andalucía", "lat": 36.62, "lng": -4.5, "sector": "Belleza & Bienestar", "sector_raw": "Otros traspasos", "price": 98000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 1200, "surface_m2": null, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": "Central de Traspasos", "published_at": "2026-11-25T00:00:00.000Z", "description": "Central de Traspasos presenta centro de estética, bienestar y spa totalmente equipado en Torremolinos. Traspaso 98.000 €, alquiler 1.200 €/mes. Publicado 10/09/2026, editado 25/11/2026.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 17, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/santa-coloma-de-gramenet-622018973.htm", "title": "BAR-RESTAURANTE Y CLUB SOCIAL EN TRASPASO 769 m² ÚTILES EN SANTA COLOMA DE GRAMENET", "city": "Santa Coloma de Gramenet", "province": "Barcelona", "region": "Cataluña", "lat": 41.451, "lng": 2.208, "sector": "Hostelería & Alimentación", "sector_raw": "Otros traspasos", "price": 70000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 3000, "surface_m2": 769, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": "Vivendex Business Retail", "published_at": "2026-11-25T00:00:00.000Z", "description": "Vivendex Business Retail comercializa el traspaso de La Fàbrica Cervesa Artesana CAPFOGUER en Santa Coloma de Gramenet. Superficie útil 769 m² en tres plantas. Precio 70.000 €, renta mensual 3.000 € + IVA. Motivo: los arrendatarios gestionan diversos negocios y no pueden dedicar la atención necesaria.", "facilities": null, "support_training": null, "reason_selling": "Los actuales arrendatarios gestionan diversos negocios y no pueden dedicar la atención que requiere"}, {"id": 28, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/mataro-615429757.htm", "title": "Traspaso bar restaurante Mataró", "city": "Mataró", "province": "Barcelona", "region": "Cataluña", "lat": 41.538, "lng": 2.445, "sector": "Hostelería & Alimentación", "sector_raw": "Otros traspasos", "price": 120000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 3000, "surface_m2": 316, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": "Inmo Olaya", "published_at": "2026-11-24T00:00:00.000Z", "description": "Inmo Olaya presenta traspaso bar restaurante en Mataró, zona estratégica. Superficie 316 m². Precio 120.000 €, alquiler mensual 3.000 €. Publicado 18/09/2026, editado 24/11/2026.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 10, "source": "Oportalia", "source_url": "https://oportalia.es/anuncio/otros-traspaso-cullera-OPRT3111", "title": "SE TRASPASA AUTOLAVADO Y LAVANDERÍA PARA MASCOTAS EN CULLERA", "city": "Cullera", "province": "Valencia", "region": "Comunidad Valenciana", "lat": 39.165, "lng": -0.252, "sector": "Servicios", "sector_raw": "Otros locales", "price": 17900, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": null, "surface_m2": null, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": null, "published_at": "2026-11-23T00:00:00.000Z", "description": "Se traspasa Patetes Netes, negocio de autoservicio especializado en el lavado de mascotas, situado en Cullera (Valencia), C/ Poeta Miguel Hernández 1B. Precio del traspaso: 17.900 € negociables.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 12, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/vilassar-de-mar-626825138.htm", "title": "Traspaso panadería Vilassar de Mar Artesanal con Obrador, Cafetería y Terraza Frente al Mar", "city": "Vilassar de Mar", "province": "Barcelona", "region": "Cataluña", "lat": 41.502, "lng": 2.392, "sector": "Hostelería & Alimentación", "sector_raw": "Otros traspasos", "price": 117000, "price_text": null, "revenue": null, "revenue_text": "Facturación aprox. 30.000 € mensuales", "cash_flow": null, "cash_flow_text": null, "rent_monthly": 1500, "surface_m2": 370, "employees": null, "year_established": 1970, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": "Inmo Olaya", "published_at": "2026-11-23T00:00:00.000Z", "description": "Inmo Olaya ofrece traspaso de panadería artesanal con obrador propio, cafetería y terraza en Vilassar de Mar, frente al mar. Negocio histórico en funcionamiento desde 1970, aprox. 370 m² en dos plantas, facturación conjunta aprox. 30.000 € mensuales. Precio de traspaso 117.000 €, alquiler mensual 1.500 €.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 20, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/barcelona-capital-624004858.htm", "title": "Traspaso local de platos preparados en Poblenou, Barcelona", "city": "Barcelona", "province": "Barcelona", "region": "Cataluña", "lat": 41.387, "lng": 2.17, "sector": "Hostelería & Alimentación", "sector_raw": "Otros traspasos", "price": 26000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 1787, "surface_m2": 88, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": "10 años de arrendamiento", "broker_name": null, "broker_company": "Kamvy", "published_at": "2026-11-22T00:00:00.000Z", "description": "Kamvy presenta en traspaso local destinado a platos preparados con licencia A61 en Poblenou, Barcelona (22@). Traspaso 26.000 €, alquiler 1.787 €/mes, 10 años de arrendamiento. Local de 87,70 m² útiles en dos niveles.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 33, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/venta-de-empresas/supermercado-laguna-beach-torrox-costa-609519793.htm", "title": "TRASPASO DE SUPERMERCADO EN LAGUNA BEACH – TORROX COSTA (MÁLAGA)", "city": "Torrox", "province": "Málaga", "region": "Andalucía", "lat": 36.758, "lng": -3.952, "sector": "Comercio & Retail", "sector_raw": "Venta de empresas", "price": 70000, "price_text": "Anuncio 70.000 €; descripción indica 100.000 €", "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 1700, "surface_m2": null, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": null, "published_at": "2026-11-19T00:00:00.000Z", "description": "Se traspasa supermercado en funcionamiento en Urbanización Laguna Beach, Torrox Costa. Precio del traspaso indicado en descripción 100.000 €, precio de anuncio 70.000 €. Alquiler mensual 1.700 € + IVA. Publicado 10/08/2026, editado 19/11/2026.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 22, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/barcelona-capital-626166928.htm", "title": "Traspaso Bar Cafetería con licencia C1 en Dreta de l'Eixample, Barcelona", "city": "Barcelona", "province": "Barcelona", "region": "Cataluña", "lat": 41.387, "lng": 2.17, "sector": "Hostelería & Alimentación", "sector_raw": "Otros traspasos", "price": 250000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 5800, "surface_m2": null, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": "10 años de arrendamiento", "broker_name": null, "broker_company": "Kamvy", "published_at": "2026-11-18T00:00:00.000Z", "description": "Kamvy presenta traspaso de Bar Cafetería con licencia C1 sin salida de humos en Dreta de l'Eixample, Barcelona. Precio 250.000 €, alquiler 5.800 €/mes, 10 años de arrendamiento.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 32, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/malaga-capital-625092294.htm", "title": "Traspaso franquicia Tea One Bubble Tea en centro de Málaga", "city": "Málaga", "province": "Málaga", "region": "Andalucía", "lat": 36.721, "lng": -4.421, "sector": "Hostelería & Alimentación", "sector_raw": "Otros traspasos", "price": 65000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": null, "surface_m2": 33, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": "Century 21 Trust", "published_at": "2026-11-11T00:00:00.000Z", "description": "Traspaso de negocio en pleno centro de Málaga, franquicia Tea One especializada en Bubble Tea, cerca de calle Marqués de Larios. Local de 33 m² construidos. Honorarios Century 21 Trust incluidos.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 21, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/quart-de-poblet-624307514.htm", "title": "Traspaso de Panadería-Cafetería en Quart de Poblet", "city": "Quart de Poblet", "province": "Valencia", "region": "Comunidad Valenciana", "lat": 39.484, "lng": -0.443, "sector": "Hostelería & Alimentación", "sector_raw": "Otros traspasos", "price": 99999, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 1000, "surface_m2": 157, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": "RE/MAX Urbe II", "published_at": "2026-11-06T00:00:00.000Z", "description": "Se traspasa negocio en plena actividad en Quart de Poblet, con obrador y café bar, clientela fiel y ventas crecientes. Local de unos 157 m2, incluye instalaciones y maquinaria, licencia en vigor. Precio 99.999 €, alquiler 1.000 €/mes.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 13, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/mataro-623955537.htm", "title": "Traspaso de Pizzería Restaurante con Gran Terraza en el Centro de Mataró", "city": "Mataró", "province": "Barcelona", "region": "Cataluña", "lat": 41.538, "lng": 2.445, "sector": "Hostelería & Alimentación", "sector_raw": "Otros traspasos", "price": 60000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 1500, "surface_m2": 160, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": "Inmo Olaya", "published_at": "2026-11-04T00:00:00.000Z", "description": "Inmo Olaya presenta traspaso de pizzería restaurante con gran terraza en el centro de Mataró, totalmente reformado y equipado. Precio de traspaso 60.000 €, alquiler mensual 1.500 €, superficie 160 m².", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 16, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/barcelona-capital-620108100.htm", "title": "Traspaso Panadería Pastelería take away con Obrador en Vila de Gràcia, Barcelona", "city": "Barcelona", "province": "Barcelona", "region": "Cataluña", "lat": 41.387, "lng": 2.17, "sector": "Hostelería & Alimentación", "sector_raw": "Otros traspasos", "price": 55000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 1100, "surface_m2": null, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": "5 años de arrendamiento", "broker_name": null, "broker_company": "Kamvy", "published_at": "2026-10-16T00:00:00.000Z", "description": "Kamvy presenta negocio en traspaso de Panadería Pastelería take away con licencia y obrador en Vila de Gràcia, Barcelona. Traspaso 55.000 €, alquiler 1.100 €/mes, 5 años de arrendamiento.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 18, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/valencia-capital-617495111.htm", "title": "TRASPASO DE PARADA GASTRONÓMICA CON OBRADOR EN MERCADO DEL GRAO", "city": "Valencia", "province": "Valencia", "region": "Comunidad Valenciana", "lat": 39.47, "lng": -0.376, "sector": "Hostelería & Alimentación", "sector_raw": "Otros traspasos", "price": 39000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": null, "surface_m2": 17, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": "Concesión municipal de 20 años", "broker_name": null, "broker_company": null, "published_at": "2026-09-30T00:00:00.000Z", "description": "Traspaso de parada gastronómica con obrador en el Mercado del Grao, Valencia. Superficie aprox. 17 m2, concesión municipal de 20 años, traspaso 39.000 €.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 35, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/malaga-capital-616326621.htm", "title": "OPORTUNIDAD ÚNICA DE TRASPASO DE CAFETERÍA EN TEATINOS, MÁLAGA", "city": "Málaga", "province": "Málaga", "region": "Andalucía", "lat": 36.721, "lng": -4.421, "sector": "Hostelería & Alimentación", "sector_raw": "Otros traspasos", "price": 62000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 1500, "surface_m2": 110, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": null, "broker_name": null, "broker_company": null, "published_at": "2026-09-23T00:00:00.000Z", "description": "Se traspasa cafetería totalmente equipada en Teatinos, Málaga. 110 m², alquiler 1.500 €/mes, aforo más de 100 personas. Publicado el 23/09/2026.", "facilities": null, "support_training": null, "reason_selling": null}, {"id": 19, "source": "Milanuncios", "source_url": "https://www.milanuncios.com/otros-traspasos/l-hospitalet-de-llobregat-612651618.htm", "title": "Traspaso de Rostisseria con Obrador y Salida de Humos en L'Hospitalet de Llobregat", "city": "L'Hospitalet de Llobregat", "province": "Barcelona", "region": "Cataluña", "lat": 41.359, "lng": 2.1, "sector": "Hostelería & Alimentación", "sector_raw": "Otros traspasos", "price": 56000, "price_text": null, "revenue": null, "revenue_text": null, "cash_flow": null, "cash_flow_text": null, "rent_monthly": 1580, "surface_m2": null, "employees": null, "year_established": null, "inventory_text": null, "seller_financing": false, "real_estate_included": false, "lease_text": "Contrato de arrendamiento: 10 años", "broker_name": null, "broker_company": "Inmo Olaya", "published_at": "2026-09-01T00:00:00.000Z", "description": "Inmo Olaya presenta rostisseria en traspaso en L'Hospitalet, en funcionamiento y totalmente equipada. Traspaso 56.000 €, alquiler mensual 1.580 €, contrato 10 años. Motivo: imposibilidad de dedicar la atención necesaria por gestión de otros proyectos.", "facilities": null, "support_training": null, "reason_selling": "Imposibilidad de dedicar al negocio la atención necesaria debido a la gestión de otros proyectos empresariales"}];
+      var SNAPSHOT = "2026-12-03";
+    </script>
+    <script>
+    (function(){
+      "use strict";
+      var fmtEUR = new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR",maximumFractionDigits:0});
+      var fmtDate = new Intl.DateTimeFormat("fr-FR",{day:"numeric",month:"short",year:"numeric"});
+      function money(v,txt){ if(v!=null) return fmtEUR.format(v); if(txt) return txt; return null; }
+      function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+      function haversine(a,b,c,d){ var R=6371,rad=Math.PI/180; var x=(c-a)*rad,y=(d-b)*rad; var h=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*rad)*Math.cos(c*rad)*Math.sin(y/2)*Math.sin(y/2); return 2*R*Math.asin(Math.sqrt(h)); }
+
+      var state={search:"",sector:"",source:"",maxPrice:"",sort:"recent",center:"",radius:500};
+      var selectedId=null;
+
+      // ---- stats ----
+      var prices=LISTINGS.map(function(l){return l.price;}).filter(function(v){return v!=null;}).sort(function(a,b){return a-b;});
+      var median=prices.length?prices[Math.floor(prices.length/2)]:null;
+      var bySource={}; LISTINGS.forEach(function(l){bySource[l.source]=(bySource[l.source]||0)+1;});
+      var statsEl=document.getElementById("stats");
+      statsEl.innerHTML=
+        '<div class="stat"><b class="tnum">'+LISTINGS.length+'</b><span>annonces 2026</span></div>'+
+        (median!=null?'<div class="stat"><b class="tnum">'+esc(fmtEUR.format(median))+'</b><span>prix médian demandé</span></div>':"")+
+        '<div class="stat"><b class="tnum">'+Object.keys(bySource).length+'</b><span>plateformes</span></div>'+
+        '<div class="stat"><b class="tnum">'+esc(fmtDate.format(new Date(SNAPSHOT+"T00:00:00")))+'</b><span>date de l\'instantané</span></div>';
+
+      // ---- filter options ----
+      function fillSelect(id,values){
+        var sel=document.getElementById(id);
+        values.forEach(function(v){ var o=document.createElement("option"); o.value=v; o.textContent=v; sel.appendChild(o); });
+      }
+      var sectors=[]; LISTINGS.forEach(function(l){ if(sectors.indexOf(l.sector)<0) sectors.push(l.sector); }); sectors.sort();
+      fillSelect("f-sector",sectors);
+      fillSelect("f-source",Object.keys(bySource).sort());
+
+      // cities for map centre
+      var cityMap={};
+      LISTINGS.forEach(function(l){ if(l.city&&l.lat!=null&&l.lng!=null){ if(!cityMap[l.city]) cityMap[l.city]={lat:l.lat,lng:l.lng,count:0}; cityMap[l.city].count++; } });
+      var centerSel=document.getElementById("f-center");
+      Object.keys(cityMap).sort(function(a,b){return cityMap[b].count-cityMap[a].count;}).forEach(function(c){
+        var o=document.createElement("option"); o.value=c; o.textContent=c+" ("+cityMap[c].count+")"; centerSel.appendChild(o);
+      });
+
+      // ---- directory ----
+      var dirInfo={
+        "Milanuncios":"Petites annonces — traspasos de negocios",
+        "Oportalia":"Portail de traspasos vérifiés",
+        "Negociera":"Venta y traspaso de negocios",
+        "Venta-Traspaso Negocios":"Annonces de propriétaires",
+        "BusinessesForSale España":"Businesses for sale in Spain"
+      };
+      document.getElementById("dir-body").innerHTML=Object.keys(dirInfo).map(function(s){
+        return "<tr><td><b>"+esc(s)+"</b></td><td class='tnum'>"+(bySource[s]||0)+"</td><td>"+esc(dirInfo[s])+"</td></tr>";
+      }).join("");
+
+      // ---- map ----
+      var map=null, markers={}, circle=null;
+      if(window.L){
+        map=L.map("map",{scrollWheelZoom:false}).setView([40.25,-3.7],6);
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"&copy; OpenStreetMap"}).addTo(map);
+        map.on("focus",function(){ map.scrollWheelZoom.enable(); });
+        map.on("blur",function(){ map.scrollWheelZoom.disable(); });
+      }
+      function refreshMap(list){
+        if(!map){
+          var el=document.getElementById("map");
+          el.style.height="auto"; el.style.minHeight="120px"; el.style.padding="14px";
+          el.innerHTML='<p style="margin:0 0 10px;font-size:13px;color:var(--dim)">La carte interactive n\'a pas pu se charger. Index des annonces par ville :</p>'+
+            '<div style="display:flex;flex-wrap:wrap;gap:6px">'+
+            list.map(function(l,i){ return '<button type="button" class="pinbtn" data-id="'+l.id+'" style="background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--text)"><b style="color:var(--accent)">'+(i+1)+'</b> · '+esc(l.city||"")+"</button>"; }).join("")+
+            "</div>";
+          Array.prototype.forEach.call(el.querySelectorAll(".pinbtn"),function(b){ b.addEventListener("click",function(){ openModal(Number(b.getAttribute("data-id"))); }); });
+          return;
+        }
+        Object.keys(markers).forEach(function(k){ map.removeLayer(markers[k]); });
+        markers={};
+        list.forEach(function(l,i){
+          if(l.lat==null||l.lng==null) return;
+          var icon=L.divIcon({className:"",html:'<div class="pin'+(l.id===selectedId?" on":"")+'">'+(i+1)+"</div>",iconSize:[24,24],iconAnchor:[12,12]});
+          var m=L.marker([l.lat,l.lng],{icon:icon}).addTo(map);
+          m.on("click",function(){ openModal(l.id); });
+          markers[l.id]=m;
+        });
+        if(circle){ map.removeLayer(circle); circle=null; }
+        if(state.center&&cityMap[state.center]){
+          var c=cityMap[state.center];
+          circle=L.circle([c.lat,c.lng],{radius:state.radius*1000,color:"#0f766e",weight:1.5,fillColor:"#0f766e",fillOpacity:0.07}).addTo(map);
+          map.flyTo([c.lat,c.lng], state.radius<=50?9: state.radius<=120?7:6);
+        }
+      }
+
+      // ---- filtering ----
+      function currentList(){
+        var list=LISTINGS.slice();
+        if(state.search){
+          var q=state.search.toLowerCase();
+          list=list.filter(function(l){ return ((l.title||"")+" "+(l.city||"")+" "+(l.province||"")+" "+(l.sector||"")+" "+(l.description||"")).toLowerCase().indexOf(q)>=0; });
+        }
+        if(state.sector) list=list.filter(function(l){return l.sector===state.sector;});
+        if(state.source) list=list.filter(function(l){return l.source===state.source;});
+        if(state.maxPrice) list=list.filter(function(l){return l.price!=null&&l.price<=Number(state.maxPrice);});
+        if(state.center&&cityMap[state.center]){
+          var c=cityMap[state.center];
+          list=list.filter(function(l){ return l.lat!=null&&l.lng!=null&&haversine(c.lat,c.lng,l.lat,l.lng)<=state.radius; });
+        }
+        var by={
+          recent:function(a,b){return String(b.published_at||"").localeCompare(String(a.published_at||""))||a.id-b.id;},
+          price_asc:function(a,b){return (a.price==null?Infinity:a.price)-(b.price==null?Infinity:b.price);},
+          price_desc:function(a,b){return (b.price==null?-Infinity:b.price)-(a.price==null?-Infinity:a.price);},
+          revenue_desc:function(a,b){return (b.revenue==null?-Infinity:b.revenue)-(a.revenue==null?-Infinity:a.revenue);},
+          cashflow_desc:function(a,b){return (b.cash_flow==null?-Infinity:b.cash_flow)-(a.cash_flow==null?-Infinity:a.cash_flow);}
+        };
+        list.sort(by[state.sort]||by.recent);
+        return list;
+      }
+
+      function fact(label,value){ return "<div><span>"+esc(label)+"</span>"+(value!=null?"<b class='tnum'>"+esc(value)+"</b>":"<span class='nd'>No divulgado</span>")+"</div>"; }
+
+      function render(){
+        var list=currentList();
+        var grid=document.getElementById("grid");
+        document.getElementById("empty").hidden=list.length>0;
+        document.getElementById("count-line").textContent=list.length+" annonce"+(list.length>1?"s":"")+" affichée"+(list.length>1?"s":"")+" sur "+LISTINGS.length;
+        grid.innerHTML=list.map(function(l,i){
+          var p=money(l.price,l.price_text);
+          return '<button type="button" class="card'+(l.id===selectedId?" sel":"")+'" data-id="'+l.id+'">'+
+            '<span class="card-top"><span class="badges"><span class="badge src">'+esc(l.source)+'</span><span class="badge">'+esc(l.sector)+'</span></span><span class="num">nº '+(i+1)+'</span></span>'+
+            "<h3>"+esc(l.title)+"</h3>"+
+            '<span class="loc">'+esc([l.city,l.province,l.region].filter(Boolean).join(" · "))+"</span>"+
+            (p?'<span class="price tnum">'+esc(p)+(l.price_text?"":"")+' <small>prix demandé</small></span>':'<span class="price"><small>Prix sur demande</small></span>')+
+            '<span class="facts">'+
+              fact("Facturation",money(l.revenue,l.revenue_text))+
+              fact("EBITDA",money(l.cash_flow,l.cash_flow_text))+
+              fact("Loyer / mois",l.rent_monthly!=null?fmtEUR.format(l.rent_monthly):null)+
+              fact("Surface",l.surface_m2!=null?l.surface_m2+" m²":null)+
+            "</span>"+
+            '<span class="date">Publiée le '+esc(l.published_at?fmtDate.format(new Date(l.published_at)):"—")+"</span>"+
+          "</button>";
+        }).join("");
+        Array.prototype.forEach.call(grid.querySelectorAll(".card"),function(card){
+          card.addEventListener("click",function(){ openModal(Number(card.getAttribute("data-id"))); });
+        });
+        refreshMap(list);
+      }
+
+      // ---- modal ----
+      var modal=document.getElementById("modal");
+      function openModal(id){
+        var l=null; LISTINGS.forEach(function(x){ if(x.id===id) l=x; });
+        if(!l) return;
+        selectedId=id;
+        var p=money(l.price,l.price_text);
+        function mf(label,value){ return value!=null&&value!==""?"<div><span>"+esc(label)+"</span><b>"+esc(value)+"</b></div>":""; }
+        var html='<button class="modal-close" type="button" id="m-close" aria-label="Fermer">×</button>'+
+          '<span class="badges"><span class="badge src">'+esc(l.source)+'</span><span class="badge">'+esc(l.sector)+"</span>"+
+          (l.sector_raw&&l.sector_raw!==l.sector?'<span class="badge">'+esc(l.sector_raw)+"</span>":"")+"</span>"+
+          "<h2 class='serif'>"+esc(l.title)+"</h2>"+
+          '<p class="loc" style="margin:0">'+esc([l.city,l.province,l.region].filter(Boolean).join(" · "))+"</p>"+
+          (p?'<p class="mprice tnum">'+esc(p)+"</p>":'<p class="mprice">Prix sur demande</p>')+
+          '<div class="mfacts">'+
+            mf("Facturation annuelle",money(l.revenue,l.revenue_text))+
+            mf("EBITDA",money(l.cash_flow,l.cash_flow_text))+
+            mf("Loyer mensuel",l.rent_monthly!=null?fmtEUR.format(l.rent_monthly):null)+
+            mf("Surface",l.surface_m2!=null?l.surface_m2+" m²":null)+
+            mf("Salariés",l.employees!=null?String(l.employees):null)+
+            mf("Année de création",l.year_established!=null?String(l.year_established):null)+
+            mf("Date de publication",l.published_at?fmtDate.format(new Date(l.published_at)):null)+
+            mf("Financement vendeur",l.seller_financing?"Oui":null)+
+            mf("Murs inclus",l.real_estate_included?"Oui":null)+
+            mf("Bail",l.lease_text)+
+            mf("Intermédiaire",[l.broker_name,l.broker_company].filter(Boolean).join(" — ")||null)+
+          "</div>"+
+          (l.description?'<div class="msec"><h4>Description</h4><p class="mdesc">'+esc(l.description)+"</p></div>":"")+
+          (l.facilities?'<div class="msec"><h4>Équipement</h4><p>'+esc(l.facilities)+"</p></div>":"")+
+          (l.inventory_text?'<div class="msec"><h4>Stock / inventaire</h4><p>'+esc(l.inventory_text)+"</p></div>":"")+
+          (l.reason_selling?'<div class="msec"><h4>Motif de la vente</h4><p>'+esc(l.reason_selling)+"</p></div>":"")+
+          (l.support_training?'<div class="msec"><h4>Accompagnement</h4><p>'+esc(l.support_training)+"</p></div>":"")+
+          '<a class="src-link" href="'+esc(l.source_url)+'" target="_blank" rel="noopener">Voir l\'annonce originale sur '+esc(l.source)+"</a>";
+        document.getElementById("modal-in").innerHTML=html;
+        document.getElementById("m-close").addEventListener("click",function(){ modal.close(); });
+        if(typeof modal.showModal==="function") modal.showModal(); else modal.setAttribute("open","");
+        renderSelection();
+      }
+      function renderSelection(){
+        Array.prototype.forEach.call(document.querySelectorAll(".card"),function(c){
+          c.classList.toggle("sel",Number(c.getAttribute("data-id"))===selectedId);
+        });
+        if(map){
+          Object.keys(markers).forEach(function(k){
+            var l=null; LISTINGS.forEach(function(x){ if(x.id===Number(k)) l=x; });
+            var idx=currentList().indexOf(l);
+            var icon=L.divIcon({className:"",html:'<div class="pin'+(Number(k)===selectedId?" on":"")+'">'+(idx+1)+"</div>",iconSize:[24,24],iconAnchor:[12,12]});
+            markers[k].setIcon(icon);
+          });
+        }
+      }
+      modal.addEventListener("click",function(e){ if(e.target===modal) modal.close(); });
+
+      // ---- wiring ----
+      document.getElementById("f-search").addEventListener("input",function(e){ state.search=e.target.value.trim(); render(); });
+      document.getElementById("f-sector").addEventListener("change",function(e){ state.sector=e.target.value; render(); });
+      document.getElementById("f-source").addEventListener("change",function(e){ state.source=e.target.value; render(); });
+      document.getElementById("f-price").addEventListener("change",function(e){ state.maxPrice=e.target.value; render(); });
+      document.getElementById("f-sort").addEventListener("change",function(e){ state.sort=e.target.value; render(); });
+      var radiusInput=document.getElementById("f-radius"), radiusVal=document.getElementById("radius-val");
+      centerSel.addEventListener("change",function(e){
+        state.center=e.target.value;
+        radiusInput.disabled=!state.center;
+        radiusVal.textContent=state.center?state.radius+" km":"—";
+        render();
+      });
+      radiusInput.addEventListener("input",function(e){ state.radius=Number(e.target.value); radiusVal.textContent=state.radius+" km"; render(); });
+      document.getElementById("btn-reset").addEventListener("click",function(){
+        state={search:"",sector:"",source:"",maxPrice:"",sort:"recent",center:"",radius:500}; selectedId=null;
+        document.getElementById("f-search").value=""; document.getElementById("f-sector").value="";
+        document.getElementById("f-source").value=""; document.getElementById("f-price").value="";
+        document.getElementById("f-sort").value="recent"; centerSel.value=""; radiusInput.value=500; radiusInput.disabled=true; radiusVal.textContent="—";
+        if(map) map.flyTo([40.25,-3.7],6);
+        render();
+      });
+
+      render();
+    })();
+    </script>
+  </body>
+</html>
