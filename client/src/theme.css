@@ -1,0 +1,92 @@
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap');
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #faf6f1;
+  --surface: #fffdf9;
+  --surface2: #f0e7da;
+  --text: #221a17;
+  --dim: #6f6159;
+  --border: #e0d2c2;
+  --accent: #9e2b25;
+  --accent-soft: #f6e3e0;
+  --amber: #d97706;
+  --teal: #0f766e;
+  --radius: 10px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface2);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #171110;
+    --surface: #231a17;
+    --surface2: #2d211d;
+    --text: #f2e9e2;
+    --dim: #b3a198;
+    --border: #453229;
+    --accent: #e07a6d;
+    --accent-soft: #3d2320;
+    --amber: #e8a33d;
+    --teal: #2dd4bf;
+  }
+}
+
+.font-display {
+  font-family: "Source Serif 4", Georgia, "Times New Roman", serif;
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+.pin {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.pin--on {
+  background: var(--teal);
+  transform: scale(1.25);
+}
+.map-selected {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+/* Phone tap targets: at least 32px tall. */
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2rem;
+  }
+}
