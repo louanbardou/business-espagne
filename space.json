@@ -1,0 +1,8 @@
+{
+  "runtime": "typescript",
+  "platformVersion": 31,
+  "entry": "client/dist/index.html",
+  "name": "Business Espagne",
+  "slug": "business-espagne",
+  "managedCronJobs": ["business-espagne-daily-sync"]
+}
